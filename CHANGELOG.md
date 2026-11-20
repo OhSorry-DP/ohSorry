@@ -2,6 +2,12 @@
 
 ohSorry 의 변경 이력입니다. 사용방법은 [README.md](README.md) 를 참고하세요.
 
+### 2026-11-20 — crawlSession 1차 패스 전부 빈 결과 재시도 생략 옵션
+
+- `modules/crawlSession.js`에 기본 false인 `retryPolicy.stopOnAllEmptyFirstPass`를 추가했다. 1차 패스의 모든 시리즈가 오류 없는 빈 결과일 때만 재시도 사이클을 건너뛰도록 했으며 Admin 유저 배치는 DP에서만 옵션을 켜도록 했다.
+- 북마클릿·웹 크롤러는 옵션을 지정하지 않아 기존 동작을 유지했다. gist·R2 모듈은 게시하지 않았으며 Admin은 로컬 사본을 사용했다.
+- push 전이다.
+
 ### 2026-11-08 — 웹 크롤 비교를 버전별 best 문서로 전환
 
 - 북마클릿 크롤 비교를 hist에서 채보×버전 최고값 `best/{id}.json`으로 바꿨다. EX·lamp 향상, EX 동점의 BP 보충, note_count 보충과 기준 없는 채보를 선택한다.
