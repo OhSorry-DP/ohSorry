@@ -86,7 +86,13 @@
     const delays = Array.isArray(retryPolicy.delaysMs) ? retryPolicy.delaysMs : [];
     const cap = Number.isFinite(retryPolicy.capMs) ? retryPolicy.capMs : Infinity;
     let cyclesExecuted = 0;
-    for (let cycle = 0; cycle < maxCycles; cycle += 1) {
+    const stopAfterEmptyFirstPass = retryPolicy.stopOnAllEmptyFirstPass === true
+      && sorted.length > 0
+      && sorted.every((n) => {
+        const item = state.get(n);
+        return item.status === 'pending' && item.charts.length === 0 && item.error === null;
+      });
+    for (let cycle = 0; !stopAfterEmptyFirstPass && cycle < maxCycles; cycle += 1) {
       const pending = sorted.filter((n) => state.get(n).status === 'pending');
       if (!pending.length) break;
       const delay = Math.min(cap, Math.max(0, Number(delays[Math.min(cycle, delays.length - 1)]) || 0));
