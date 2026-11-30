@@ -9,15 +9,15 @@
 
 ## calcOhsorryCore.js — 수집/업로더 마스터
 
-- 등록: `window.OhsorryCore`, `VERSION: '0.0.414'` (`calcOhsorryCore.js:450-467`, `CORE_VERSION_SHORT`)
-- export(`:450-460`): prefetch, fetchProfile, fetchRivalToken, showDoneList, loginBtnHtml, bindLoginBtns, compute(opts)
-- 책임: ereter/textage/rating/CPI JSON + DP 별값 lib 3종·userRateStar·cpiStar/spSkillCpi 로드, series 크롤·곡 매칭, DP star/native_star/r_star 산출, SP scores 저장 뒤 DB 전체 기록으로 CPI 실력값·SP 피쳐 산출, 프로필·점수 업로드, 미플레이 신곡 songs 등록, 로그인 버튼·완료 박스/리스트. 결과 렌더·추천·약점분석은 이관됨.
+- 등록: `window.OhsorryCore`, `VERSION: '0.0.416'` (`calcOhsorryCore.js:570`, `CORE_VERSION_SHORT`)
+- export(`:570-580`): prefetch, fetchProfile, saveInitialProfile, fetchRivalToken, showDoneList, loginBtnHtml, bindLoginBtns, compute(opts)
+- 책임: 데이터·lib 로드, 시리즈 크롤·곡 매칭, DP ★ 잠정 추정, 프로필·점수 저장 계획과 업로드, 완료 박스/리스트. 공식 DP·SP ★·r★·SP CPI·피처 점수는 업로드 완료 통지 뒤 dump-user가 반영한다.
 
 ### 모듈 함수 (wrapper 가 모달 단계에서 호출)
-- __loadCoreData() (`:327-345`) = Core.prefetch — JSON 4종(ereter/textage/rating/CPI) + JS lib 6종(OSR13.5+/onlyOSR/onlyOSRtoEreter/userRateStar/cpiStar/spSkillCpi) 로드 시도, 캐시 공유. compute 도 같은 함수 호출.
-- `__fetchProfile({isRival, rivalToken})` (`:352-435`) = `Core.fetchProfile` — status.html/rival_status.html 파싱 → `{djName, iidxId, spRank, dpRank, spRadar, dpRadar}`.
+- `__loadCoreData()` (`:410`) = Core.prefetch — 데이터와 별값 lib을 로드하고 캐시를 공유한다. compute도 같은 함수를 호출한다.
+- `__fetchProfile({isRival, rivalToken})` (`:471`) = `Core.fetchProfile` — status.html/rival_status.html 파싱 → `{djName, iidxId, spRank, dpRank, spRadar, dpRadar}`.
 - `__fetchRivalToken(iidxId)` = `Core.fetchRivalToken` — rival_search.html POST → 라이벌 토큰 or null.
-- `__ohsorryShowDoneList(entries)` (`:134-173`) = `Core.showDoneList` — 여러 명 완료 시 한 줄(DJ명·ID·단위·이동) 리스트 박스(1명이면 단일 박스 `__ohsorryShowDone` 위임).
+- `__ohsorryShowDoneList(entries)` (`:196`) = `Core.showDoneList` — 여러 명 완료 시 한 줄(DJ명·ID·단위·이동) 리스트 박스(1명이면 단일 박스 `__ohsorryShowDone` 위임).
 
 ### compute() 반환 객체
 업로드 전용 — `{ dbPayload, chartScoreRows, profile, style }`(SP 경로는 `spResult`). `dbPayload`=users upsert payload, `chartScoreRows`=scores rows. `profile`/`style` 은 wrapper 의 여러-명 완료 리스트용. `opts.suppressDone` 면 단일 완료 박스 생략(wrapper 가 리스트로).
@@ -34,33 +34,28 @@
 
 ## calcWeakness.js — (이관됨 → ohSorryRating)
 
-> 구조개편(ROADMAP §0) Phase 1A, 2026-06-15: 약점/강점 분석(`calcUserWeakness`·`chartStrengthMatch8Way`·`computePatternScoreVec` 등)은 **도메인 로직**이라 ohSorryRating 가 정본으로 흡수(`ohSorryRating/modules/calcWeakness.js`, 설계메모 동소 `calcWeakness.md`). 이 설명은 Phase 1A 당시 기록입니다. 현재 본체는 calcWeakness.js 를 로드하지 않습니다. dbConn 의 업로드용 피쳐 산식은 patternScoreKernel 정본의 inline 동기 사본입니다. gist URL·내용 불변. 상세는 [ohSorryRating/docs/](../../ohSorryRating/docs/).
+> 구조개편(ROADMAP §0) Phase 1A, 2026-06-15: 약점/강점 분석(`calcUserWeakness`·`chartStrengthMatch8Way`·`computePatternScoreVec` 등)은 **도메인 로직**이라 ohSorryRating 가 정본으로 흡수(`ohSorryRating/modules/calcWeakness.js`, 설계메모 동소 `calcWeakness.md`). 이 설명은 Phase 1A 당시 기록입니다. 현재 본체는 calcWeakness.js 를 로드하지 않습니다. 현행 업로드 경로는 피처 점수를 계산·저장하지 않으며 공식값은 dump-user 뒤 반영됩니다. gist URL·내용 불변. 상세는 [ohSorryRating/docs/](../../ohSorryRating/docs/).
 
 ---
 
 ## dbConn.js — Supabase 통신
 
-- 등록: `window.OhsorryDb`, `VERSION: '0.0.421'` (`dbConn.js:1112`). 헤더 주석은 v0.0.418, 주석 처리된 옛 VERSION 도 남아 있으므로 export 객체값을 정본으로 봅니다.
-- export(`:1101-1124`): upsertUserProfile, upsertUserChartScores, uploadResult, recomputeAndSaveStar, upsertSpPatternScore, fetchSpChartsForStar, fetchUserProfile, fetchUserStars, fetchServiceStatus, getSongsByNorm(=getSongsCache), ensureUnplayedSongs
-- 연결: SUPABASE_URL='https://cvxpeecxiawddmrzbdvn.supabase.co', legacy JWT anon key SUPABASE_KEY. RPC wrapper callRpc(name, body) → POST /rest/v1/rpc/{name} (`:316-328`). 키 값은 문서에 복제하지 않습니다.
+- 등록: `window.OhsorryDb`, `VERSION: '0.0.423'` (`dbConn.js:1521`). 런타임 export 객체를 정본으로 본다.
+- export: `upsertUserProfile`, `upsertInitialUserProfile`, `upsertUserChartScores`, `uploadWebCrawlPlan`, `filterWebCrawlHistoryRows`, `filterWebCrawlBestRows`, `uploadResult`, `recomputeAndSaveStar`, `notifyUploadComplete`, `upsertSpPatternScore`, `fetchSpChartsForStar`, `fetchSpRateStarRows`, `fetchUserProfile`, `fetchUserStars`, `fetchServiceStatus`, `getSongsByNorm`, `ensureUnplayedSongs`.
+- 연결: Supabase `cvxpeecxiawddmrzbdvn`의 REST/RPC. 키 값은 문서에 복제하지 않는다.
 
 ### 호출 RPC / 테이블
-| RPC | 코드 | 페이로드 |
-|-----|------|----------|
-| `upsert_user` | `:365-376` | p_iidx_id, p_dj_name, p_star, p_ereter_star, p_sp_rank, p_dp_rank, p_native_star, p_sp_cpi, p_sp_star, p_r_star (10-arg; 별값별 null 보존 정책은 DB SQL 정본 참조) |
-| `upsert_user_radar` | `:331-349` | p_iidx_id, p_play_style(0=SP/1=DP), p_notes/peak/charge/chord/scratch/soft |
-| `upsert_scores` | `:511-539` | p_rows:[{song_id,iidx_id,diff,lamp,ex_score,played_version,play_style,date}]. 최종 ex_score > 0 행만 1000행씩 전송. (play_style 기본 1) |
-| `ensure_song` | `:450-459,596-600` | p_title, p_textage_song_id, p_ac, p_legen → song_id |
-| `bump_song_series` | `:546-555,609-613` | p_song_ids[], p_series_no |
-| `upsert_user_feature_score` | `:1040-1081` | p_iidx_id + 36 numeric(p_os_notes...p_os_k7_r + DOUBLE_STAIR/KEIMA/HSTAIR 8개). SP 는 p_play_style=0 추가 |
-| `get_user_profile_full` | `:625-636` | p_iidx_id (직접 fetch) |
-| `make_grid_data` | `:911-929` | p_iidx_id + SP 는 p_play_style=0; limit/offset 페이지네이션 |
-| `GET /rest/v1/songs` | `:174-211` | select=song_id,textage_song_id,title,series_no,ac,legen; song_id 순 1000개씩 페이징 |
+| RPC / 테이블 | 역할 |
+|-----|------|
+| `upsert_user` | 프로필 및 업로드 완료 통지 |
+| `upsert_user_radar` | SP/DP 원본 레이더 |
+| `upsert_scores` | 점수 저장. 웹 크롤 계획은 1000행씩 전송 |
+| `ensure_song` / `bump_song_series` | 곡 식별 및 시리즈 갱신 |
+| `GET /rest/v1/songs` | 곡 매칭용 목록 조회 |
 
-- uploadResult(result, ctx): ctx.dbData 또는 payload 없음 시 skip → 프로필 저장 → 프로필 성공 시 scores 저장 → DP·SP 패턴 점수 계산·저장. 피쳐 계산은 프로필/scores 실패 여부와 독립된 try 블록입니다. core 는 ctx.dbData 를 전달하지 않습니다.
-- DP·SP 36차 피쳐는 dbConn 이 직접 계산합니다(DP computePatternScoreVec `:939-979`, SP computeSpPatternScoreVec `:991-1031`, 공용 kernel `:876-905`). DP feature-scores-slim.json / SP sp-feature-scores-slim.json + textage notes 로 scoreRate=ex_score/(noteCount×2), feature별 top 30 가중합. calcWeakness 호출 아님.
-- getSongsByNorm(=getSongsCache) (`:174-211`): Map<normKey,[{song_id,textage_song_id,title,series_no,ac,legen}]>. ac/legen 비트맵(INF=2,AC=1) 및 Ø/ø alias 등록.
-- kill-switch: `fetchServiceStatus()` (`:108-128`) gist service-status.json 5분 캐시 **fail-closed**. `checkUploadEnabled()` 가 업로드 2종 진입부에서 차단.
+- `uploadResult(result, ctx)`는 프로필을 저장하고 성공하면 점수 계획을 업로드한다. 저장된 점수가 있으면 `notifyUploadComplete`로 덤프를 알린다. 공식 별값·피처는 여기서 계산·저장하지 않는다.
+- `recomputeAndSaveStar`는 완료 통지를 보내고 `pending: true`를 반환한다. `fetchSpChartsForStar`·`fetchSpRateStarRows`는 retired 오류를 내며 `upsertSpPatternScore`는 null을 반환한다.
+- `getSongsByNorm`은 곡 정규화 키별 후보를 반환한다. `fetchServiceStatus`와 `checkUploadEnabled`는 업로드 중단 설정을 확인한다.
 
 자세한 흐름은 [architecture.md](architecture.md#5-supabase-업로드-트리거-위치).
 
@@ -78,12 +73,20 @@
 
 ---
 
+## crawlSession.js — 시리즈 큐와 저장 계획
+
+`window.OhsorryCrawlSession`으로 등록되는 공용 모듈이다. `runQueue`는 기본 2개 슬롯으로 시리즈별 결과와 재시도를 관리하며, `retryPolicy.stopOnAllEmptyFirstPass`가 true이고 첫 패스 전체가 오류 없는 빈 결과일 때 재시도를 생략한다. 기본은 false다.
+
+`resolveObservation`은 수집 행을 곡 후보와 대조하고 `finalizeIdentity`는 시리즈 수집 범위를 반영해 동일성을 확정한다. `buildPlan`은 관측·곡 및 best 비교 결과로 점수 행과 NEW 요청 등 저장 계획을 만든다. `eagateFetch.collectCharts`가 큐를, core가 동일성 판정과 계획을 사용한다.
+
+---
+
 ## eagateFetch.js — p.eagate.573.jp series 크롤
 
-- 등록: `window.OhsorryEagateFetch`, `VERSION: 'v0.0.8'` (`eagateFetch.js:25`, export `:265`)
+- 등록: `window.OhsorryEagateFetch`, `VERSION: 'v0.0.10'` (`eagateFetch.js:25`, export `:234`)
 - export: `VERSION`, `collectCharts(ctx)`
 - ctx 키: seriesList(시즌 33=0~32, 시즌 34=0~33), series('33'|'34', 직접 호출 기본 '33'), style('1'=DP/'0'=SP), isRival, rivalToken, updateProgress, alertFn
-- 반환: `{ok, charts, pageCount}`
+- 반환: `{ok, charts, observations, series, completed, pageCount, fetchMode}`
 - **[2026-06-16] series 단일 모드** — level(difficulty.html) 크롤은 폐기. `parseSeriesDoc`: `series.html` 시리즈 폴더(곡당 5 score-cel: BEGINNER~LEGGENDARIA). `gameLevel=null`(textage 로 역추정), `seriesNo` 채움. 시리즈가 `seriesNo` 를 주므로 dbConn 의 song_id/textage_song_id/series_no 매칭 정확.
 - 차트 필드: title,diff,djLevel,exScore,lampNum(0~7),lamp,gameLevel(=null),seriesNo. series 파서에는 noteCount/pgreat/great/missCount 가 없지만 core 4.5 단계에서 textage 로 SP·DP gameLevel 및 DP noteCount 를 보강합니다.
 - 전체 시리즈 수집에서 같은 `title|diff`가 반복되면 **EX 우선, EX 동점이면 높은 `lampNum` 우선**으로 하나만 유지한다. 따라서 앞 시리즈의 낮은 램프가 뒤 시리즈의 HC/EXH/FC를 가리지 않는다.
