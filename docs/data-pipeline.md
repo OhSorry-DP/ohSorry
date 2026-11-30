@@ -36,7 +36,7 @@ zasa.sakura.ne.jp 콘솔. 가드 `zasa.sakura.ne.jp`(`:17`). 대상 `/dp/run.php
 
 - 본체 wrapper/core/dbConn 은 gist raw URL 을 사용합니다. 코드·일반 런타임 데이터의 core gist 는 OhSorry-DP/c3da608194c44f431abd2f1a7a4a9f5e 에 flat 파일명으로 호스팅되며, service-status.json 은 별도 gist 30c3ba6f87df9847291c42ea216a8d2a 입니다. 현행 publishAsset 는 기본적으로 gist 와 R2 양쪽에 배포하도록 구성됩니다.
 - 본체 wrapper/core 의 데이터 로더는 gist raw URL 에 ?t=Date.now() 를 붙입니다. dbConn 의 recomputeAndSaveStar용 lib 로더는 cache:default 로 별도 fetch 합니다. 모든 클라이언트·관리자 호출이 동일한 캐시 우회 규칙인 것은 아닙니다.
-- **코드 모듈 배포**: npm run push:gist-modules → ../ohSorryAdmin/scripts/publishAsset.js modules/calcOhsorryCore.js modules/dbConn.js modules/normTitle.js modules/eagateFetch.js. 기본은 flat 파일명 gist PATCH + R2 lib/<파일명>. **북마클릿**: npm run push:bookmarklet → ohsorry.js(gist 전용). 이 문서는 구성 설명이며 배포 실행·라이브 일치를 보장하지 않습니다.
+- **코드 모듈 배포**: npm run push:gist-modules → ../ohSorryAdmin/scripts/publishAsset.js modules/calcOhsorryCore.js modules/dbConn.js modules/crawlSession.js modules/normTitle.js modules/eagateFetch.js. 기본은 flat 파일명 gist PATCH + R2 lib/<파일명>. **북마클릿**: npm run push:bookmarklet → ohsorry.js(gist 전용). 이 문서는 구성 설명이며 배포 실행·라이브 일치를 보장하지 않습니다.
 - **런타임 데이터 갱신**: 위 §1의 ereter/zasa 콘솔 수집→gist 웹 UI 절차는 아카이브된 수집 방식입니다. 현재 배포 유틸리티 publishAsset 는 로컬 JSON을 flat 파일명 gist PATCH + R2 data/<파일명> 으로 배포하도록 구성됩니다.
 - 본체는 gist core 를 fetch+eval 합니다. 웹·INF 는 core-free 로 필요한 lib/렌더/데이터를 직접 로드하는 별도 소비처이므로, core 1회 갱신이 세 클라이언트의 동일 동작 갱신을 의미하지 않습니다.
 

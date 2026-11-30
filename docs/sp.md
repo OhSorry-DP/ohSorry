@@ -1,13 +1,13 @@
 # SP(싱글플레이) 모드 — ohSorry 본체
 
-> **한 줄 요약**: 본체가 eagate 에서 **SP1~12 점수(BEGINNER 제외)**를 크롤해 Supabase `scores` 에 `play_style:0` 으로 적재한다(웹 SP 표시용 데이터 생산). 모달 DP/SP 탭은 **own·rival 공통** — DP 누르면 DP만, SP 누르면 SP만. SP 분기는 DP 별값을 새로 저장하지 않고 기존값을 보존하지만(**경량 업로드**), SP12 클리어 × `cpi.json` 로 **SP 대표 실력값 `sp_cpi`/`sp_star`** 를 산출해 `users` 에 함께 올린다. (2026-06-16 도입 / SP 대표 실력값 2026-06-27, core 0.0.409 / dbConn 0.0.413)
+> **한 줄 요약**: 본체는 eagate에서 SP1~12 점수(BEGINNER 제외)를 크롤해 `play_style:0`으로 업로드한다. own·rival 모두 모달의 DP/SP 탭을 따른다. SP CPI·별값·r★와 피처 점수는 크롤러가 계산·저장하지 않으며, 업로드 완료 통지 뒤 dump-user가 공식값을 반영한다(2026-10-22 C04·C05, `259a7d2`·`fe42048`).
 
 이 문서는 본체의 **SP 분기**만 다룹니다. DP 별값 계산은 [algorithms.md](algorithms.md), 모듈 구조는 [modules.md](modules.md), 로딩 흐름은 [architecture.md](architecture.md) 를 보세요. (추천/약점은 core 에서 제거돼 오소리레이팅 담당.)
 
 - 상위 조망(전체 그림): [../../docs/sp.md](../../docs/sp.md)
 - repo 변경 이력(정본): [../CHANGELOG.md](../CHANGELOG.md)
 
-> 본체는 **크롤러/데이터 생산자**입니다. SP 표시·추천·분석은 [오소리웹](../../docs/ohSorryWeb.md)에서 합니다. 본체 산출물은 scores 의 play_style:0 행, users 의 프로필·sp_cpi/sp_star, user_radars, user_ohsorry_radars 의 SP 피쳐 점수입니다.
+> 본체는 **크롤러/데이터 생산자**입니다. SP 표시·추천·분석은 [오소리웹](../../docs/ohSorryWeb.md)에서 합니다. 본체는 SP 점수와 프로필을 업로드하며 공식 SP 실력값과 피처 점수는 dump-user 뒤 반영됩니다.
 
 ---
 
@@ -24,9 +24,9 @@
 
 ---
 
-## 2. SP — 경량 업로드 분기 (`calcOhsorryCore.js:690-834`)
+## 2. SP — 경량 업로드 분기
 
-[../modules/calcOhsorryCore.js](../modules/calcOhsorryCore.js) (CORE_VERSION `0.0.414`)
+[calcOhsorryCore.js](../modules/calcOhsorryCore.js) 0.0.416은 SP 시리즈를 수집하고 `play_style:0`인 점수 저장 계획을 구성한다. SP 프로필에는 비공식 필드를 저장하고, 점수 업로드 성공 시 완료 통지를 보낸다. 공식 `sp_cpi`·`sp_star`·SP r★·피처 점수는 dump-user가 처리한 뒤 반영된다. 완료 박스는 업로드 완료와 공식값 반영이 별도임을 안내한다.
 
 ```js
 const isSpMode = opts.playStyle === 'SP';   // 모달 SP 탭
@@ -46,7 +46,7 @@ const style = isSpMode ? '0' : '1';          // eagate 크롤 style: 0=SP, 1=DP
 
 ## 3. dbConn — `play_style` PK 분리
 
-[../modules/dbConn.js](../modules/dbConn.js) (v0.0.421, `upsertUserChartScores`)
+[../modules/dbConn.js](../modules/dbConn.js) (v0.0.423, `upsertUserChartScores`)
 
 SP/DP 가 **같은 곡·같은 채보·같은 버전**이어도 공존하도록, `play_style` 을 upsert row 와 dedup PK 에 포함했다.
 
@@ -85,6 +85,6 @@ const pk = `${songId}|${r.iidx_id}|${diffInt}|${playedVersion}|${playStyle}`;  /
 | 완료 박스 | own·rival 공통 — DJ명·SP단위 + SP 리센트 카드 버튼 |
 | 적재 | scores play_style:0(gameLevel 1~12, BEGINNER 제외), users 프로필·실력값, user_radars, user_ohsorry_radars SP 36차 피쳐 |
 | dedup PK | `song_id\|iidx_id\|diff\|played_version\|play_style` |
-| 핵심 파일 | ohsorry.js(탭/파싱), calcOhsorryCore.js(0.0.414), dbConn.js(0.0.421) |
+| 핵심 파일 | ohsorry.js, calcOhsorryCore.js 0.0.416, dbConn.js 0.0.423 |
 
 > **상태: 구현됨 · 데이터 생산** — SP 점수·프로필·CPI 실력값·36차 피쳐 점수까지 저장합니다. 서열표·추천·분석·배치 표시는 오소리웹 담당([../../ohSorryWeb/docs/sp.md](../../ohSorryWeb/docs/sp.md)).

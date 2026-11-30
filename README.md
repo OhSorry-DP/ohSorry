@@ -75,7 +75,7 @@ javascript:fetch('https://gist.githubusercontent.com/OhSorry-DP/c3da608194c44f43
 
 ## ★값 추정 원리
 
-core 는 gist 의 별값 lib 을 fetch 해 DP 전체 곡 native 별값(`native_star`, 절대 실력), 표시용 `star`, 사용자 `r_star` 를 산출합니다. 곡 별 estimate(`ohSorryRating.json`)는 ohSorryRating 빌드 산출물을 사용합니다. 일부 시리즈만 크롤하면 DP 별값 계산을 skip 하고 기존 Supabase 값을 보존합니다. SP 는 점수 저장 뒤 DB 전체 SP 기록과 CPI로 `sp_cpi`/`sp_star` 를 산출하며, dbConn 은 DP·SP 36차 피쳐 점수도 계산·저장합니다.
+크롤러는 수집한 프로필과 점수를 업로드합니다. DP 별값은 잠정 계산하지만 공식 DP·SP 별값과 r★, SP CPI 및 피처 점수는 업로드 완료 통지 후 dump-user가 처리한 뒤 반영됩니다. ereter 외부 조회값은 프로필 업로드에 전달합니다.
 
 추정 모델 / LOOCV / v3.0.x ~ v3.3.x 변경표 등 상세는 [ohSorryRating README](../ohSorryRating/README.md) 의 "OSR 추정모델 변경사항 (oldOSR)" 섹션을 참고하세요.
 
